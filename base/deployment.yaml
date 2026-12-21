@@ -1,0 +1,97 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: infini-service-finny
+  labels:
+    app.kubernetes.io/instance: infini-service-finny
+    app.kubernetes.io/name: infini-service-finny
+    app.kubernetes.io/version: 1.0.0
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  progressDeadlineSeconds: 600
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: infini-service-finny
+      app.kubernetes.io/name: infini-service-finny
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: infini-service-finny
+        app.kubernetes.io/name: infini-service-finny
+        app.kubernetes.io/version: 1.0.0
+    spec:
+      serviceAccountName: infini-service-finny
+      terminationGracePeriodSeconds: 30
+      volumes:
+        # 私签 mTLS 证书：infra boot 强制要求 /etc/infini/ca/{app.crt,app.key,ca.crt}
+        - name: app-certs
+          secret:
+            secretName: infini-service-finny-client-tls
+            items:
+              - key: tls.crt
+                path: app.crt
+              - key: tls.key
+                path: app.key
+              - key: ca.crt
+                path: ca.crt
+            defaultMode: 420
+      containers:
+        - name: infini-service-finny
+          image: 400534945462.dkr.ecr.ap-east-1.amazonaws.com/infini/service-finny:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: grpc
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: SSL_CERT_FILE
+              value: /etc/ssl/certs/ca-certificates.crt
+            - name: APP_ENV
+              value: test
+            - name: APP_LOG_FORMAT
+              value: json
+            - name: APP_NACOS_SERVER
+              value: nacos.devops.svc.cluster.local:8848
+            - name: APP_NACOS_USER
+              valueFrom:
+                secretKeyRef:
+                  name: nacos-client-auth
+                  key: APP_NACOS_USER
+            - name: APP_NACOS_PWD
+              valueFrom:
+                secretKeyRef:
+                  name: nacos-client-auth
+                  key: APP_NACOS_PWD
+            - name: APP_POD_IP
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: status.podIP
+          # gRPC 服务（kratos + infra 内置 health），用 TCP 探针；无 HTTP /ready
+          livenessProbe:
+            failureThreshold: 3
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 2
+          readinessProbe:
+            failureThreshold: 3
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 2
+          resources: {}
+          volumeMounts:
+            - name: app-certs
+              readOnly: true
+              mountPath: /etc/infini/ca

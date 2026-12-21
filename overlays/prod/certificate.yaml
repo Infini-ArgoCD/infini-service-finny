@@ -1,0 +1,23 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: infini-service-finny-client-tls
+spec:
+  secretName: infini-service-finny-client-tls
+  commonName: infini-service-finny
+  duration: 2160h
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  usages:
+    - client auth
+    - server auth
+  dnsNames:
+    - infini-service-finny.infini-service-finny-prod.svc.cluster.local
+  uris:
+    - spiffe://infini.internal/app/infini-service-finny
+  issuerRef:
+    name: infini-prod-ca
+    kind: ClusterIssuer
+    group: cert-manager.io

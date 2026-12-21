@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  - secret.yaml
+  - certificate.yaml
+
+patches:
+  - path: deployment-patch.yaml
+    target:
+      kind: Deployment
+      name: infini-service-finny
+  - path: serviceaccount-patch.yaml
+    target:
+      kind: ServiceAccount
+      name: infini-service-finny
+
+namespace: infini-service-finny-prod
+
+labels:
+  - includeSelectors: true
+    pairs:
+      app.kubernetes.io/instance: infini-service-finny
+      env: prod
+
+images:
+  - name: 400534945462.dkr.ecr.ap-east-1.amazonaws.com/infini/service-finny
+    newName: 400534945462.dkr.ecr.ap-east-1.amazonaws.com/infini/service-finny
+    newTag: prod-v0.1.0-1
