@@ -5,8 +5,8 @@ metadata:
 spec:
   secretName: infini-service-finny-client-tls
   commonName: infini-service-finny
-  duration: 168h
-  renewBefore: 48h
+  duration: 2160h
+  renewBefore: 720h
   privateKey:
     algorithm: ECDSA
     size: 256
