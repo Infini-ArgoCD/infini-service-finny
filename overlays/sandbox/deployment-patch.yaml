@@ -12,6 +12,8 @@ spec:
       containers:
         - name: infini-service-finny
           env:
+            - name: CERT_ISSUER
+              value: infini-staging-ca
             - name: APP_ENV
               value: sandbox
           resources:

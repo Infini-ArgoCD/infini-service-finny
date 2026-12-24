@@ -16,8 +16,8 @@ spec:
       app.kubernetes.io/name: infini-service-finny
   strategy:
     rollingUpdate:
-      maxSurge: 25%
-      maxUnavailable: 25%
+      maxSurge: 1
+      maxUnavailable: 0
     type: RollingUpdate
   template:
     metadata:
@@ -29,18 +29,12 @@ spec:
       serviceAccountName: infini-service-finny
       terminationGracePeriodSeconds: 30
       volumes:
-        # 私签 mTLS 证书：infra boot 强制要求 /etc/infini/ca/{app.crt,app.key,ca.crt}
-        - name: app-certs
-          secret:
-            secretName: infini-service-finny-client-tls
+        - name: finny-trust-ca
+          configMap:
+            name: finny-root-ca
             items:
-              - key: tls.crt
-                path: app.crt
-              - key: tls.key
-                path: app.key
               - key: ca.crt
                 path: ca.crt
-            defaultMode: 420
       containers:
         - name: infini-service-finny
           image: 400534945462.dkr.ecr.ap-east-1.amazonaws.com/infini/service-finny:latest
@@ -52,8 +46,16 @@ spec:
           env:
             - name: SSL_CERT_FILE
               value: /etc/ssl/certs/ca-certificates.crt
-            - name: APP_ENV
-              value: test
+            - name: APP_NAME
+              value: infini-service-finny
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
             - name: APP_LOG_FORMAT
               value: json
             - name: APP_NACOS_SERVER
@@ -92,6 +94,6 @@ spec:
             timeoutSeconds: 2
           resources: {}
           volumeMounts:
-            - name: app-certs
+            - name: finny-trust-ca
               readOnly: true
               mountPath: /etc/infini/ca

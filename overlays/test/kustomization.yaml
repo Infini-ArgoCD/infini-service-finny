@@ -4,7 +4,11 @@ kind: Kustomization
 resources:
   - ../../base
   - secret.yaml
-  - certificate.yaml
+
+configMapGenerator:
+  - name: finny-root-ca
+    files:
+      - ca.crt
 
 patches:
   - path: deployment-patch.yaml
