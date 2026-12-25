@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - ../../base
   - secret.yaml
+  - servicemonitor.yaml
 
 configMapGenerator:
   - name: finny-root-ca
